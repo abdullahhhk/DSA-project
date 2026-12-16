@@ -1,6 +1,3 @@
-// HashTable.h : barcode -> Product* map with separate chaining (Owner: Alina).
-// Average cost of insert / find / remove is O(1); worst case O(n) when every key lands in one bucket.
-// The table only stores pointers. Inventory owns the Product objects and deletes them.
 #pragma once
 #include "Product.h"
 
