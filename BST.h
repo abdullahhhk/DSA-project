@@ -1,12 +1,10 @@
-// BST.h : products ordered by name (case-insensitive). Recursion is used everywhere.
-// Average cost of insert / search / delete is O(log n); worst case O(n) for a skewed tree.
 #pragma once
 #include "Product.h"
 #include <fstream>
 #include <algorithm>
 
 struct BSTNode {
-    string key;                         // lower-case product name (unique)
+    string key;                         
     Product* data;
     BSTNode* left;
     BSTNode* right;
