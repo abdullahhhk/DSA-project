@@ -1,8 +1,8 @@
 #pragma once
 #include "Product.h"
 
-struct ProductNode {                    // one link in a bucket's chain
-    string key;                         // barcode
+struct ProductNode {                    
+    string key;                         
     Product* data;
     ProductNode* next;
     ProductNode(const string& k, Product* p, ProductNode* n) : key(k), data(p), next(n) {}
@@ -10,10 +10,9 @@ struct ProductNode {                    // one link in a bucket's chain
 
 class HashTable {
     ProductNode** buckets;
-    int capacity;                       // number of buckets (a prime spreads keys better)
-    int count;                          // number of stored products
+    int capacity; 
+    int count;                          
 
-    // Polynomial rolling hash (djb2): h = h * 33 + c, kept non-negative with unsigned math.
     int hash(const string& key) const {
         unsigned long h = 5381;
         for (char c : key) h = h * 33 + (unsigned char)c;
