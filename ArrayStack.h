@@ -4,8 +4,7 @@ template <class T>
 class ArrayStack {
     T* items;
     int capacity;
-    int top;                            // index of the top element, -1 when empty
-
+    int top;                            
 public:
     explicit ArrayStack(int cap = 100) : capacity(cap > 0 ? cap : 100), top(-1) { items = new T[capacity]; }
     ~ArrayStack() { delete[] items; }
@@ -16,7 +15,7 @@ public:
     bool isFull() const { return top == capacity - 1; }
     int size() const { return top + 1; }
 
-    // Full stack: drop the oldest entry so the newest scans can still be undone.
+    
     void push(const T& value) {
         if (isFull()) {
             for (int i = 1; i < capacity; i++) items[i - 1] = items[i];
@@ -24,7 +23,7 @@ public:
         }
         items[++top] = value;
     }
-    bool pop(T& out) {                  // read the value first, then move top down
+    bool pop(T& out) {                 
         if (isEmpty()) return false;
         out = items[top];
         top--;
