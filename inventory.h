@@ -1,5 +1,3 @@
-// Inventory OWNS every Product (it creates and deletes them). The hash table and the
-// BST only hold pointers, so each product exists once and the two indexes never disagree.
 #pragma once
 #include "HashTable.h"
 #include "BST.h"
@@ -7,12 +5,12 @@
 #include <sstream>
 
 class Inventory {
-    HashTable table;                    // find by barcode  (fast: O(1) average)
-    BST tree;                           // find / list by name (sorted)
+    HashTable table;                    
+    BST tree;                           
     int nextId;
     string lastError;
 
-    static string clean(string s) {     // commas would break the comma-separated file
+    static string clean(string s) {     
         for (char& c : s) if (c == ',' || c == '\n' || c == '\r') c = ' ';
         return s;
     }
