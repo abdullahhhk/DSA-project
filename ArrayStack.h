@@ -11,11 +11,9 @@ public:
     ~ArrayStack() { delete[] items; }
     ArrayStack(const ArrayStack&) = delete;
     ArrayStack& operator=(const ArrayStack&) = delete;
-
     bool isEmpty() const { return top == -1; }
     bool isFull() const { return top == capacity - 1; }
     int size() const { return top + 1; }
-
     void push(const T& value) {
         if (isFull()) {
             for (int i = 1; i < capacity; i++) items[i - 1] = items[i];
