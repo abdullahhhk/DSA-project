@@ -1,4 +1,3 @@
-// Inventory.h : ties the hash table and BST together and handles products.txt.
 // Inventory OWNS every Product (it creates and deletes them). The hash table and the
 // BST only hold pointers, so each product exists once and the two indexes never disagree.
 #pragma once
