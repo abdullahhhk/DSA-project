@@ -1,17 +1,14 @@
 #pragma once
 
-template <typename T>
+template <class T>
 class ArrayStack {
 private:
     T* items;
     int capacity;
-    int top;
+    int top; 
 
 public:
-    explicit ArrayStack(int cap)
-        : items(cap > 0 ? new T[cap] : nullptr),
-          capacity(cap > 0 ? cap : 0),
-          top(-1) {}
+    explicit ArrayStack(int cap = 100) : capacity(cap > 0 ? cap : 100), top(-1) { items = new T[capacity]; }
 
     ~ArrayStack() { delete[] items; }
 
@@ -26,10 +23,8 @@ public:
         if (capacity <= 0) return;
 
         if (isFull()) {
-            for (int i = 1; i < capacity; ++i) {
-                items[i - 1] = items[i];
-            }
-            --top;
+            for (int i = 1; i < capacity; i++) items[i - 1] = items[i];
+            top--;
         }
 
         items[++top] = value;
@@ -38,7 +33,14 @@ public:
     bool pop(T& out) {
         if (isEmpty()) return false;
         out = items[top];
+        top--;
+        return true;
+    }
+    bool peek(T& out) const {
+        if (isEmpty()) return false;
+        out = items[top];
         --top;
         return true;
     }
+    void clear() { top = -1; }
 };
