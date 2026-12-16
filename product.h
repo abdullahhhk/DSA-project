@@ -1,4 +1,3 @@
-// Product.h : the shared Product record used by every module (Owner: Alina).
 // Fields agreed by the team: id, barcode, name, price, quantity, category.
 // File line format (data/products.txt): id,barcode,name,price,quantity,category
 #pragma once
