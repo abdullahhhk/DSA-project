@@ -1,5 +1,3 @@
-// Build: g++ -std=c++17 -Wall -o test_inventory test_inventory.cpp
-// Run from the folder that contains data/products.txt.
 #include "Inventory.h"
 #include <cassert>
 
