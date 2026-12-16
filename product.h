@@ -1,11 +1,9 @@
-// Fields agreed by the team: id, barcode, name, price, quantity, category.
 #pragma once
 #include <iostream>
 #include <iomanip>
 #include <string>
 using namespace std;
 
-// Lower-case copy of a string. The BST compares names with this, so "Milk" and "milk" are the same product.
 inline string toLower(string s) {
     for (char& c : s)
         if (c >= 'A' && c <= 'Z') c = char(c - 'A' + 'a');
