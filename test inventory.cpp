@@ -7,13 +7,12 @@ static int passed = 0;
 int main() {
     Inventory inv;
 
-    // ---- load ----
     int loaded = inv.loadFromFile("data/products.txt");
     cout << "Loaded " << loaded << " products from data/products.txt\n";
     CHECK(loaded == 20);
     CHECK(inv.count() == 20);
 
-    // ---- F2: search ----
+    
     Product* milk = inv.findByBarcode("8901000000011");
     CHECK(milk && milk->name == "Milk 1L");
     CHECK(inv.findByName("milk 1l") == milk);           // name search ignores case
@@ -49,19 +48,17 @@ int main() {
     CHECK(inv.increaseStock("8901000000011", 5));
     CHECK(milk->quantity == 40);
 
-    // ---- F3: low-stock detection ----
+    
     Product* low[50];
     int n = inv.collectLowStock(10, low, 50);
     CHECK(n == 8);   // Butter, Cheddar, Coffee, Dish Soap, Green Tea Bags, Shampoo, Sugar, Tea
     for (int i = 1; i < n; i++) CHECK(toLower(low[i - 1]->name) < toLower(low[i]->name));   // sorted by name
     inv.displayLowStock(10);
 
-    // ---- in-order listing ----
     cout << "\nAll products (in-order traversal of the BST):\n";
     inv.displayAll();
     cout << "BST height: " << inv.treeHeight() << ", longest hash chain: " << inv.longestChain() << "\n";
-
-    // ---- save and reload ----
+    
     CHECK(inv.saveToFile("data/products_test_out.txt"));
     Inventory again;
     CHECK(again.loadFromFile("data/products_test_out.txt") == 20);
