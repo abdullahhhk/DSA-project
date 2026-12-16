@@ -4,7 +4,7 @@
 #include <algorithm>
 
 struct BSTNode {
-    string key;                         
+    string key; 
     Product* data;
     BSTNode* left;
     BSTNode* right;
@@ -14,12 +14,11 @@ struct BSTNode {
 class BST {
     BSTNode* root;
 
-    // ---- recursive helpers ----
     BSTNode* insert(BSTNode* node, const string& key, Product* p, bool& ok) {
-        if (node == nullptr) return new BSTNode(key, p);            // base case: empty spot
+        if (node == nullptr) return new BSTNode(key, p);            
         if (key < node->key) node->left = insert(node->left, key, p, ok);
         else if (key > node->key) node->right = insert(node->right, key, p, ok);
-        else ok = false;                                            // duplicate name
+        else ok = false;                                           
         return node;
     }
     Product* search(BSTNode* node, const string& key) const {
@@ -33,32 +32,32 @@ class BST {
         if (node == nullptr) return nullptr;
         if (key < node->key) node->left = remove(node->left, key, removed);
         else if (key > node->key) node->right = remove(node->right, key, removed);
-        else {                                                      // found the node
+        else {                                                      
             removed = true;
             if (node->left == nullptr) { BSTNode* c = node->right; delete node; return c; }   // case 1 and 2
             if (node->right == nullptr) { BSTNode* c = node->left; delete node; return c; }  // case 2
-            BSTNode* next = minNode(node->right);                   // case 3: in-order successor
+            BSTNode* next = minNode(node->right);                   
             string nextKey = next->key;
             node->key = nextKey;
             node->data = next->data;
             bool dummy = false;
-            node->right = remove(node->right, nextKey, dummy);      // delete the original successor
+            node->right = remove(node->right, nextKey, dummy);      
         }
         return node;
     }
-    void printInOrder(BSTNode* n) const {                           // left, node, right = sorted by name
+    void printInOrder(BSTNode* n) const {                          
         if (!n) return;
         printInOrder(n->left);
         n->data->print();
         printInOrder(n->right);
     }
-    int prefixSearch(BSTNode* n, const string& pre) const {         // prints names starting with pre
+    int prefixSearch(BSTNode* n, const string& pre) const {        
         if (!n) return 0;
         string kp = n->key.substr(0, pre.size());
         int found = 0;
-        if (kp >= pre) found += prefixSearch(n->left, pre);         // left side may still match
+        if (kp >= pre) found += prefixSearch(n->left, pre);        
         if (kp == pre) { n->data->print(); found++; }
-        if (kp <= pre) found += prefixSearch(n->right, pre);        // right side may still match
+        if (kp <= pre) found += prefixSearch(n->right, pre);       
         return found;
     }
     void collectLow(BSTNode* n, int threshold, Product** out, int& count, int maxCount) const {
@@ -67,7 +66,7 @@ class BST {
         if (n->data->quantity < threshold && count < maxCount) out[count++] = n->data;
         collectLow(n->right, threshold, out, count, maxCount);
     }
-    void savePreOrder(BSTNode* n, ofstream& out) const {            // node first, so reloading rebuilds the same shape
+    void savePreOrder(BSTNode* n, ofstream& out) const {            
         if (!n) return;
         const Product* p = n->data;
         out << p->id << ',' << p->barcode << ',' << p->name << ',' << p->price << ','
@@ -77,7 +76,7 @@ class BST {
     }
     int height(BSTNode* n) const { return n ? 1 + max(height(n->left), height(n->right)) : 0; }
     int countNodes(BSTNode* n) const { return n ? 1 + countNodes(n->left) + countNodes(n->right) : 0; }
-    void destroy(BSTNode* n, bool deleteProducts) {                 // post-order: children first
+    void destroy(BSTNode* n, bool deleteProducts) {                 
         if (!n) return;
         destroy(n->left, deleteProducts);
         destroy(n->right, deleteProducts);
