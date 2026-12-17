@@ -1,0 +1,76 @@
+
+#pragma once
+#include <iostream>
+#include <string>
+using namespace std;
+
+struct CounterNode {
+    int number;
+    bool open;
+    int served;                         
+    CounterNode* next;
+    CounterNode(int n) : number(n), open(true), served(0), next(nullptr) {}
+};
+
+class CounterRing {
+    CounterNode* last;                
+    CounterNode* current;               
+    int count;
+
+    CounterNode* find(int number) const {
+        if (!last) return nullptr;
+        CounterNode* n = last->next;
+        do { if (n->number == number) return n; n = n->next; } while (n != last->next);
+        return nullptr;
+    }
+
+public:
+    CounterRing() : last(nullptr), current(nullptr), count(0) {}
+    ~CounterRing() {
+        if (!last) return;
+        CounterNode* n = last->next;
+        last->next = nullptr;           // break the circle, then delete like a normal list
+        while (n) { CounterNode* nx = n->next; delete n; n = nx; }
+    }
+    CounterRing(const CounterRing&) = delete;
+    CounterRing& operator=(const CounterRing&) = delete;
+
+    int size() const { return count; }
+
+    void addCounter() {                 // insert after last, then it becomes the new last
+        CounterNode* n = new CounterNode(count + 1);
+        if (!last) n->next = n;
+        else { n->next = last->next; last->next = n; }
+        last = n;
+        count++;
+    }
+
+    bool setOpen(int number, bool open) {
+        CounterNode* n = find(number);
+        if (!n) return false;
+        n->open = open;
+        return true;
+    }
+
+    // Next open counter after the previous assignment. Returns 0 if every counter is closed.
+    int nextCounter() {
+        if (!last) return 0;
+        CounterNode* start = current ? current->next : last->next;
+        CounterNode* n = start;
+        do {
+            if (n->open) { current = n; n->served++; return n->number; }
+            n = n->next;
+        } while (n != start);
+        return 0;
+    }
+
+    void display() const {
+        if (!last) { cout << "No counters.\n"; return; }
+        CounterNode* n = last->next;
+        do {
+            cout << "Counter " << n->number << ": " << (n->open ? "open  " : "closed") << "  served " << n->served
+                 << (n == current ? "   <- last assigned" : "") << "\n";
+            n = n->next;
+        } while (n != last->next);
+    }
+};
