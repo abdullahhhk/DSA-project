@@ -1,0 +1,60 @@
+
+
+#include "User.h"
+#include "CounterRing.h"
+#include "Graph.h"
+#include <cassert>
+#include <cstdio>
+
+static int passed = 0;
+#define CHECK(cond) do { assert(cond); passed++; } while (0)
+
+int main() {
+
+    UserManager um;
+    um.createDefaultUsers();
+    CHECK(um.size() == 3);
+    const User* admin = um.login("admin", "admin123");
+    CHECK(admin && admin->role == ADMIN && admin->canManageUsers() && !admin->canBill());
+    CHECK(um.login("admin", "wrong") == nullptr && um.login("nobody", "x") == nullptr);
+    const User* cashier = um.login("cashier", "cashier123");
+    CHECK(cashier && cashier->canBill() && !cashier->canEditProducts() && !cashier->canViewReports());
+    const User* manager = um.login("manager", "manager123");
+    CHECK(manager && manager->canRestock() && !manager->canManageQueue());
+    CHECK(um.addUser("sara", "pass1", CASHIER) && !um.addUser("sara", "pass2", CASHIER) && !um.addUser("bad name", "pass1", CASHIER));
+    CHECK(!um.deleteUser("admin", "admin"));            // cannot delete yourself
+    CHECK(!um.deleteUser("admin", "sara"));             // last admin
+    CHECK(um.deleteUser("sara", "admin") && um.size() == 3);
+    CHECK(um.changePassword("cashier", "newpass") && um.login("cashier", "newpass"));
+    CHECK(um.saveToFile("test_users_tmp.txt"));
+    UserManager um2;
+    CHECK(um2.loadFromFile("test_users_tmp.txt") == 3 && um2.login("cashier", "newpass"));
+    remove("test_users_tmp.txt");
+
+  
+    CounterRing ring;
+    CHECK(ring.nextCounter() == 0);
+    for (int i = 0; i < 3; i++) ring.addCounter();
+    CHECK(ring.nextCounter() == 1 && ring.nextCounter() == 2 && ring.nextCounter() == 3 && ring.nextCounter() == 1);
+    CHECK(ring.setOpen(2, false));
+    CHECK(ring.nextCounter() == 3 && ring.nextCounter() == 1 && ring.nextCounter() == 3);
+    ring.setOpen(1, false); ring.setOpen(3, false);
+    CHECK(ring.nextCounter() == 0);
+    ring.display();
+
+
+    Graph g;
+    g.buildDefaultStore();
+    int path[30];
+    int aisle8 = g.findByCategory("personal care");
+    CHECK(aisle8 != -1 && g.nameOf(aisle8) == "Aisle 8");
+    int len = g.shortestPath(0, aisle8, path, 30);
+    CHECK(len == 5 && path[0] == 0 && path[4] == aisle8);   
+    CHECK(g.shortestPath(0, 0, path, 30) == 1);
+    CHECK(g.findByCategory("Toys") == -1);
+    g.printRoute(0, g.findByCategory("Beverages"));
+    g.display();
+
+    cout << "\nAll " << passed << " user, counter and map checks passed.\n";
+    return 0;
+}
