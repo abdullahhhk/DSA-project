@@ -1,8 +1,3 @@
-// Restock.h : restock half of F3 (Owner: Abdullah).
-// Alina's Inventory finds the low-stock products; this class turns them into restock requests,
-// keeps them in a linked-list queue (FIFO), and adds the stock back when a delivery is received.
-// File data/restock.txt keeps the pending requests, one per line:
-//   requestId,barcode,productName,quantity,date
 #pragma once
 #include "Inventory.h"
 #include "LinkedQueue.h"
@@ -19,7 +14,7 @@ struct RestockRequest {
 class RestockManager {
     LinkedQueue<RestockRequest> pending;
     int nextId;
-    int received;                       // deliveries received in this session
+    int received;                       
     string lastError;
 
     bool fail(const string& msg) { lastError = msg; return false; }
@@ -51,7 +46,6 @@ public:
         return true;
     }
 
-    // Automatic: one request for every product below the threshold, ordering enough to reach `target`.
     int createRequestsForLowStock(const Inventory& inv, int threshold, int target) {
         int n = inv.count();
         if (n == 0) return 0;
@@ -69,7 +63,7 @@ public:
         return created;
     }
 
-    // The oldest request's delivery arrives: add its quantity to the stock.
+   
     bool receiveNext(Inventory& inv, RestockRequest& done) {
         if (!pending.dequeue(done)) return fail("No pending restock requests.");
         if (!inv.increaseStock(done.barcode, done.quantity))
