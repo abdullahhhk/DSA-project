@@ -1,9 +1,3 @@
-// Sorter.h : sorting and searching on an array of Product pointers (Owner: Abdullah).
-//   Bubble sort     O(n^2) time, O(1) space, stable. Fine for small or nearly sorted lists.
-//   Insertion sort  O(n^2) worst, O(n) when already sorted, O(1) space, stable.
-//   Merge sort      O(n log n) always, O(n) extra space, stable. Best for large lists.
-//   Binary search   O(log n), needs the array sorted by the same key (we use ID).
-// Every sort returns the number of comparisons, so the report can compare them on real data.
 #pragma once
 #include "Product.h"
 
@@ -26,7 +20,7 @@ class Sorter {
         int i = left, j = mid + 1, k = left;
         while (i <= mid && j <= right) {
             comps++;
-            if (before(arr[j], arr[i], key, asc)) temp[k++] = arr[j++];   // take right only if strictly before: stable
+            if (before(arr[j], arr[i], key, asc)) temp[k++] = arr[j++];   
             else temp[k++] = arr[i++];
         }
         while (i <= mid) temp[k++] = arr[i++];
@@ -53,7 +47,7 @@ public:
                     swapped = true;
                 }
             }
-            if (!swapped) break;                       // already sorted: stop early
+            if (!swapped) break;                       
         }
         return comps;
     }
@@ -66,7 +60,7 @@ public:
             while (j >= 0) {
                 comps++;
                 if (!before(current, arr[j], key, ascending)) break;
-                arr[j + 1] = arr[j];                   // shift the bigger one right
+                arr[j + 1] = arr[j];                   
                 j--;
             }
             arr[j + 1] = current;
@@ -83,7 +77,7 @@ public:
         return comps;
     }
 
-    // Array must be sorted by ID ascending first.
+ 
     static Product* binarySearchById(Product** arr, int n, int id) {
         int low = 0, high = n - 1;
         while (low <= high) {
