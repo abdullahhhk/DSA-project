@@ -1,13 +1,9 @@
-// ArrayQueue.h : circular queue stored in an array (Owner: Abdullah).
-// Used for customers waiting at checkout. enqueue / dequeue are O(1).
-// front and rear wrap around with % capacity, so freed slots at the start are reused.
-// Empty: count == 0.  Full: count == capacity.
-#pragma once
+
 #include <string>
 using namespace std;
 
 struct Customer {
-    int number;                         // ticket number given when joining the queue
+    int number;                         
     string name;
 };
 
@@ -15,8 +11,8 @@ template <class T>
 class ArrayQueue {
     T* items;
     int capacity;
-    int front;                          // index of the first element
-    int rear;                           // index of the last element
+    int front;                          
+    int rear;                           
     int count;
 
 public:
@@ -49,7 +45,7 @@ public:
         out = items[front];
         return true;
     }
-    // Visits items from front to rear.
+
     template <class F> void forEach(F visit) const {
         for (int i = 0; i < count; i++) visit(items[(front + i) % capacity]);
     }
