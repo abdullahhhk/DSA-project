@@ -1,0 +1,141 @@
+#pragma once
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <string>
+using namespace std;
+
+enum Role { ADMIN, MANAGER, CASHIER };
+
+inline string roleName(Role r) { return r == ADMIN ? "Admin" : r == MANAGER ? "Inventory Manager" : "Cashier"; }
+inline string roleCode(Role r) { return r == ADMIN ? "ADMIN" : r == MANAGER ? "MANAGER" : "CASHIER"; }
+inline bool parseRole(const string& s, Role& out) {
+    if (s == "ADMIN") out = ADMIN; else if (s == "MANAGER") out = MANAGER; else if (s == "CASHIER") out = CASHIER; else return false;
+    return true;
+}
+
+class User {
+public:
+    string username;
+    string passwordHash;
+    Role role;
+
+    User() : role(CASHIER) {}
+    User(const string& u, const string& hash, Role r) : username(u), passwordHash(hash), role(r) {}
+
+    static string hashPassword(const string& password) {
+        unsigned long h = 5381;
+        for (char c : password) h = (h * 33) ^ (unsigned char)c;
+        return to_string(h & 0xFFFFFFFFUL);
+    }
+    bool checkPassword(const string& password) const { return hashPassword(password) == passwordHash; }
+
+
+    bool canManageUsers() const    { return role == ADMIN; }
+    bool canEditProducts() const   { return role == ADMIN || role == MANAGER; }
+    bool canRestock() const        { return role == ADMIN || role == MANAGER; }
+    bool canBill() const           { return role == CASHIER; }
+    bool canManageQueue() const    { return role == ADMIN || role == CASHIER; }
+    bool canViewReports() const    { return role == ADMIN || role == MANAGER; }
+};
+
+class UserManager {
+    static const int MAX_USERS = 50;
+    User users[MAX_USERS];
+    int count;
+    string lastError;
+
+    bool fail(const string& msg) { lastError = msg; return false; }
+    int indexOf(const string& username) const {
+        for (int i = 0; i < count; i++) if (users[i].username == username) return i;
+        return -1;
+    }
+    int adminCount() const { int n = 0; for (int i = 0; i < count; i++) if (users[i].role == ADMIN) n++; return n; }
+    static bool validName(const string& s) {
+        if (s.empty() || s.size() > 20) return false;
+        for (char c : s) if (c == ',' || c == ' ' || c == '\n' || c == '\r') return false;
+        return true;
+    }
+
+public:
+    UserManager() : count(0) {}
+
+    const string& error() const { return lastError; }
+    int size() const { return count; }
+
+    const User* login(const string& username, const string& password) const {
+        int i = indexOf(username);
+        if (i == -1 || !users[i].checkPassword(password)) return nullptr;
+        return &users[i];
+    }
+
+    bool addUser(const string& username, const string& password, Role role) {
+        if (!validName(username)) return fail("Username must be 1-20 characters with no spaces or commas.");
+        if (password.size() < 4) return fail("Password must be at least 4 characters.");
+        if (indexOf(username) != -1) return fail("This username already exists.");
+        if (count == MAX_USERS) return fail("User list is full.");
+        users[count++] = User(username, User::hashPassword(password), role);
+        return true;
+    }
+
+  
+    bool deleteUser(const string& username, const string& currentUser) {
+        int i = indexOf(username);
+        if (i == -1) return fail("User not found.");
+        if (username == currentUser) return fail("You cannot delete your own account while logged in.");
+        if (users[i].role == ADMIN && adminCount() == 1) return fail("Cannot delete the last admin.");
+        for (int j = i; j < count - 1; j++) users[j] = users[j + 1];   
+        count--;
+        return true;
+    }
+
+    bool changePassword(const string& username, const string& newPassword) {
+        int i = indexOf(username);
+        if (i == -1) return fail("User not found.");
+        if (newPassword.size() < 4) return fail("Password must be at least 4 characters.");
+        users[i].passwordHash = User::hashPassword(newPassword);
+        return true;
+    }
+
+    void display() const {
+        cout << "Username              Role\n";
+        cout << "-------------------------------------------\n";
+        for (int i = 0; i < count; i++) {
+            string name = users[i].username;
+            name.resize(22, ' ');
+            cout << name << roleName(users[i].role) << "\n";
+        }
+    }
+
+   
+    void createDefaultUsers() {
+        addUser("admin", "admin123", ADMIN);
+        addUser("manager", "manager123", MANAGER);
+        addUser("cashier", "cashier123", CASHIER);
+    }
+
+    bool saveToFile(const string& path) const {
+        ofstream out(path);
+        if (!out) return false;
+        for (int i = 0; i < count; i++)
+            out << users[i].username << ',' << users[i].passwordHash << ',' << roleCode(users[i].role) << '\n';
+        return true;
+    }
+    int loadFromFile(const string& path) {
+        ifstream in(path);
+        if (!in) return -1;
+        string line;
+        int loaded = 0;
+        while (getline(in, line) && count < MAX_USERS) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            stringstream ss(line);
+            string name, hash, roleText;
+            Role r;
+            if (!getline(ss, name, ',') || !getline(ss, hash, ',') || !getline(ss, roleText, ',')) continue;
+            if (!validName(name) || hash.empty() || !parseRole(roleText, r) || indexOf(name) != -1) continue;
+            users[count++] = User(name, hash, r);
+            loaded++;
+        }
+        return loaded;
+    }
+};
