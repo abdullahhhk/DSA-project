@@ -1,5 +1,3 @@
-// Report.h : reports and sorted views (Owner: Abdullah).
-// Uses Alina's Inventory for products, Manaal's SalesHistory for sales, and Sorter for ordering.
 #pragma once
 #include "History.h"
 #include "Sorter.h"
@@ -9,19 +7,19 @@ class Report {
     struct SoldTotal { string barcode; string name; int units; double revenue; };
     struct DayTotal  { string date; int bills; int units; double revenue; double refunds; };
 
-    // Copies every product pointer into a new array (caller deletes it). The BST gives them in name order.
+    
     static Product** allProducts(const Inventory& inv, int& n) {
         n = inv.count();
         if (n == 0) return nullptr;
         Product** arr = new Product*[n];
-        n = inv.collectLowStock(INT_MAX, arr, n);      // every quantity is below INT_MAX, so this returns all
+        n = inv.collectLowStock(INT_MAX, arr, n);      
         return arr;
     }
 
 public:
     enum Algorithm { BUBBLE = 1, INSERTION = 2, MERGE = 3 };
 
-    // F7: sort products by name, price or quantity with the chosen algorithm.
+    
     static void showSorted(const Inventory& inv, SortKey key, Algorithm algo, bool ascending) {
         int n;
         Product** arr = allProducts(inv, n);
@@ -38,7 +36,7 @@ public:
         delete[] arr;
     }
 
-    // Runs all three sorts on the same data and prints the comparison counts (for the complexity section).
+  
     static void compareSorts(const Inventory& inv) {
         int n;
         Product** base = allProducts(inv, n);
@@ -60,7 +58,7 @@ public:
         delete[] base;
     }
 
-    // Search by product ID: sort a copy by ID with merge sort, then binary search.
+    
     static Product* findById(const Inventory& inv, int id) {
         int n;
         Product** arr = allProducts(inv, n);
@@ -71,7 +69,7 @@ public:
         return p;
     }
 
-    // Top-selling products: units sold minus units returned, highest first.
+   
     static void topSelling(const SalesHistory& history, int topN) {
         int cap = 16, used = 0;
         SoldTotal* totals = new SoldTotal[cap];
@@ -83,7 +81,7 @@ public:
                 int idx = -1;
                 for (int i = 0; i < used; i++) if (totals[i].barcode == it->barcode) { idx = i; break; }
                 if (idx == -1) {
-                    if (used == cap) {                 // grow the array
+                    if (used == cap) {                 
                         SoldTotal* bigger = new SoldTotal[cap * 2];
                         for (int i = 0; i < used; i++) bigger[i] = totals[i];
                         delete[] totals; totals = bigger; cap *= 2;
@@ -95,7 +93,7 @@ public:
                 totals[idx].revenue += units * it->price * rate;
             }
         }
-        // insertion sort, highest units first
+       
         for (int i = 1; i < used; i++) {
             SoldTotal cur = totals[i];
             int j = i - 1;
@@ -113,7 +111,7 @@ public:
         delete[] totals;
     }
 
-    // Daily sales: bills, units and revenue per date, with refunds on the day they happened.
+    
     static void dailySales(const SalesHistory& history) {
         int cap = 16, used = 0;
         DayTotal* days = new DayTotal[cap];
@@ -134,7 +132,7 @@ public:
             days[d].revenue += s->bill->total();
         }
         history.forEachReturn([&](const ReturnRecord& r) { days[dayIndex(r.date)].refunds += r.refund; });
-        // insertion sort by date (YYYY-MM-DD sorts correctly as text)
+       
         for (int i = 1; i < used; i++) {
             DayTotal cur = days[i];
             int j = i - 1;
@@ -158,7 +156,7 @@ public:
         delete[] days;
     }
 
-    // Inventory summary: product count, units on shelves, stock value, low-stock count.
+   
     static void inventorySummary(const Inventory& inv, int threshold) {
         int n;
         Product** arr = allProducts(inv, n);
