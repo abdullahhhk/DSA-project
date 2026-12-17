@@ -1,0 +1,112 @@
+#pragma once
+#include <iostream>
+#include <string>
+using namespace std;
+
+class Graph {
+    struct EdgeNode {
+        int to;
+        EdgeNode* next;
+        EdgeNode(int t, EdgeNode* n) : to(t), next(n) {}
+    };
+    static const int MAX_V = 30;
+    string names[MAX_V];                
+    string categories[MAX_V];           
+    EdgeNode* adj[MAX_V];
+    int vertexCount;
+
+    static string lower(string s) { for (char& c : s) if (c >= 'A' && c <= 'Z') c = char(c - 'A' + 'a'); return s; }
+    bool hasEdge(int a, int b) const { for (EdgeNode* e = adj[a]; e; e = e->next) if (e->to == b) return true; return false; }
+
+public:
+    Graph() : vertexCount(0) { for (int i = 0; i < MAX_V; i++) adj[i] = nullptr; }
+    ~Graph() {
+        for (int i = 0; i < vertexCount; i++)
+            while (adj[i]) { EdgeNode* n = adj[i]->next; delete adj[i]; adj[i] = n; }
+    }
+    Graph(const Graph&) = delete;
+    Graph& operator=(const Graph&) = delete;
+
+    int addVertex(const string& name, const string& category = "") {
+        if (vertexCount == MAX_V) return -1;
+        names[vertexCount] = name;
+        categories[vertexCount] = category;
+        return vertexCount++;
+    }
+    bool addEdge(int a, int b) {        
+        if (a < 0 || b < 0 || a >= vertexCount || b >= vertexCount || a == b || hasEdge(a, b)) return false;
+        adj[a] = new EdgeNode(b, adj[a]);
+        adj[b] = new EdgeNode(a, adj[b]);
+        return true;
+    }
+    int size() const { return vertexCount; }
+    const string& nameOf(int v) const { return names[v]; }
+
+    int findByCategory(const string& category) const {
+        string c = lower(category);
+        for (int i = 0; i < vertexCount; i++) if (!categories[i].empty() && lower(categories[i]) == c) return i;
+        return -1;
+    }
+
+  
+    int shortestPath(int start, int goal, int path[], int maxLen) const {
+        if (start < 0 || goal < 0 || start >= vertexCount || goal >= vertexCount) return 0;
+        int parent[MAX_V];
+        bool visited[MAX_V];
+        int queue[MAX_V];               
+        int head = 0, tail = 0;
+        for (int i = 0; i < vertexCount; i++) { parent[i] = -1; visited[i] = false; }
+        visited[start] = true;
+        queue[tail++] = start;
+        while (head < tail) {
+            int v = queue[head++];
+            if (v == goal) break;
+            for (EdgeNode* e = adj[v]; e; e = e->next)
+                if (!visited[e->to]) { visited[e->to] = true; parent[e->to] = v; queue[tail++] = e->to; }
+        }
+        if (!visited[goal]) return 0;
+        int reversed[MAX_V], len = 0;   
+        for (int v = goal; v != -1; v = parent[v]) reversed[len++] = v;
+        if (len > maxLen) return 0;
+        for (int i = 0; i < len; i++) path[i] = reversed[len - 1 - i];
+        return len;
+    }
+
+    void printRoute(int start, int goal) const {
+        int path[MAX_V];
+        int len = shortestPath(start, goal, path, MAX_V);
+        if (len == 0) { cout << "No route found.\n"; return; }
+        cout << "Route (" << len - 1 << " steps): ";
+        for (int i = 0; i < len; i++) cout << names[path[i]] << (i + 1 < len ? " -> " : "\n");
+    }
+
+    void display() const {
+        cout << "Store map (each place and where you can walk from it):\n";
+        for (int i = 0; i < vertexCount; i++) {
+            cout << "  " << names[i];
+            if (!categories[i].empty()) cout << " [" << categories[i] << "]";
+            cout << ": ";
+            for (EdgeNode* e = adj[i]; e; e = e->next) cout << names[e->to] << (e->next ? ", " : "");
+            cout << "\n";
+        }
+    }
+
+    // The supermarket layout used by the program. Vertex 0 is always the entrance.
+    void buildDefaultStore() {
+        int entrance = addVertex("Entrance");
+        int checkout = addVertex("Checkout");
+        int a1 = addVertex("Aisle 1", "Dairy");
+        int a2 = addVertex("Aisle 2", "Bakery");
+        int a3 = addVertex("Aisle 3", "Grocery");
+        int a4 = addVertex("Aisle 4", "Beverages");
+        int a5 = addVertex("Aisle 5", "Snacks");
+        int a6 = addVertex("Aisle 6", "Meat");
+        int a7 = addVertex("Aisle 7", "Household");
+        int a8 = addVertex("Aisle 8", "Personal Care");
+        addEdge(entrance, checkout);
+        addEdge(entrance, a1); addEdge(a1, a2); addEdge(a2, a3); addEdge(a3, a4);  
+        addEdge(entrance, a5); addEdge(a5, a6); addEdge(a6, a7); addEdge(a7, a8);   
+        addEdge(a2, a6); addEdge(a3, a7); addEdge(a4, a8);                          
+        addEdge(checkout, a5);
+    }
+};
