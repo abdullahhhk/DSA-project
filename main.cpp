@@ -1,11 +1,12 @@
+
 #include "Inventory.h"      
 #include "History.h"        
-#include "ArrayQueue.h"    
+#include "ArrayQueue.h"     
 #include "Restock.h"        
 #include "Report.h"         
 #include "User.h"           
-#include "CounterRing.h"   
-#include "Graph.h"         
+#include "CounterRing.h"    
+#include "Graph.h"          
 
 const string PRODUCTS_FILE = "data/products.txt";
 const string USERS_FILE    = "data/users.txt";
@@ -43,6 +44,8 @@ bool readDouble(const string& prompt, double& out) {
     return false;
 }
 int menuChoice() { int c; return readInt("Choice: ", c) ? c : 0; }
+
+void pause() { string s; readLine("\nPress Enter to continue...", s); }
 
 
 struct Supermarket {
@@ -88,7 +91,7 @@ int lowStockCount(const Supermarket& s) {
 void showStockAlert(const Supermarket& s) {
     int low = lowStockCount(s);
     if (low > 0) cout << "\n*** STOCK ALERT: " << low << " product(s) below " << LOW_STOCK_THRESHOLD
-                      << " units. See 'Stock alerts and restocking'. ***\n";
+                      << " units. See 'Stock alerts and restocking'. *\n";
 }
 
 
@@ -119,7 +122,11 @@ void productsMenu(Supermarket& s, const User& user) {
         } else if (c == 3) {
             if (!readLine("Name: ", text)) return;
             Product* p = s.inventory.findByName(text);
-            if (p) p->printDetails(); else cout << "No product with this name.\n";
+            if (p) p->printDetails();
+            else {                                       
+                cout << "No product named exactly \"" << text << "\". Products starting with it:\n";
+                s.inventory.searchByPrefix(text);
+            }
         } else if (c == 4) {
             int id;
             if (!readInt("Product ID: ", id)) return;
@@ -132,7 +139,7 @@ void productsMenu(Supermarket& s, const User& user) {
             string barcode, name, category; double price; int qty;
             if (!readLine("Barcode: ", barcode) || !readLine("Name: ", name) || !readDouble("Price: ", price)
                 || !readInt("Quantity: ", qty) || !readLine("Category: ", category)) return;
-            if (s.inventory.addProduct(barcode, name, price, qty, category)) cout << "Product added.\n";
+            if (s.inventory.addProduct(barcode, name, price, qty, category)) { cout << "Product added.\n"; s.inventory.saveToFile(PRODUCTS_FILE); }
             else cout << "Error: " << s.inventory.error() << "\n";
         } else if (c == 7 && user.canEditProducts()) {
             string barcode, name, category; double price; int qty;
@@ -151,17 +158,18 @@ void productsMenu(Supermarket& s, const User& user) {
             if (!t.empty()) { try { price = stod(t); } catch (...) { cout << "Invalid price, kept the old one.\n"; } }
             if (!readLine("New quantity: ", t)) return;
             if (!t.empty()) { try { qty = stoi(t); } catch (...) { cout << "Invalid quantity, kept the old one.\n"; } }
-            if (s.inventory.updateProduct(barcode, name, price, qty, category)) cout << "Product updated.\n";
+            if (s.inventory.updateProduct(barcode, name, price, qty, category)) { cout << "Product updated.\n"; s.inventory.saveToFile(PRODUCTS_FILE); }
             else cout << "Error: " << s.inventory.error() << "\n";
         } else if (c == 8 && user.canEditProducts()) {
             if (!readLine("Barcode of the product to delete: ", text)) return;
-            if (s.inventory.deleteProduct(text)) cout << "Product deleted.\n";
+            if (s.inventory.deleteProduct(text)) { cout << "Product deleted.\n"; s.inventory.saveToFile(PRODUCTS_FILE); }
             else cout << "Error: " << s.inventory.error() << "\n";
         } else cout << "Invalid choice.\n";
+        pause();
     }
 }
 
-// ------------------------------------------------------------------ stock alerts and restocking (Alina + Abdullah)
+
 void restockMenu(Supermarket& s) {
     while (!inputEnded) {
         cout << "\n--- Stock alerts and restocking ---\n"
@@ -229,11 +237,11 @@ void billingSession(Supermarket& s, const User& user) {
         else if (c == 7) {
             if (bill->isEmpty()) { cout << "The bill is empty.\n"; continue; }
             bill->printReceipt();
-            s.history.addBill(bill);                        
-            s.history.saveToFile(SALES_FILE);               
+            s.history.addBill(bill);                        // history now owns the bill
+            s.history.saveToFile(SALES_FILE);               // Req 9: save the sale right away
             s.inventory.saveToFile(PRODUCTS_FILE);
             cout << "Sale saved.\n";
-            for (const BillItem* it = bill->firstItem(); it; it = it->next) {     
+            for (const BillItem* it = bill->firstItem(); it; it = it->next) {     // alert the cashier about items now running low
                 Product* p = s.inventory.findByBarcode(it->barcode);
                 if (p && p->quantity < LOW_STOCK_THRESHOLD)
                     cout << "Stock alert: only " << p->quantity << " x " << p->name << " left.\n";
@@ -316,7 +324,7 @@ void queueMenu(Supermarket& s) {
     }
 }
 
-
+// ------------------------------------------------------------------ reports (Abdullah's module)
 void reportsMenu(Supermarket& s) {
     while (!inputEnded) {
         cout << "\n--- Reports ---\n"
@@ -363,7 +371,7 @@ void mapMenu(Supermarket& s) {
     }
 }
 
-// ------------------------------------------------------------------ users (Moghees's module)
+
 void usersMenu(Supermarket& s, const string& currentUser) {
     while (!inputEnded) {
         cout << "\n--- Users ---\n1. View users\n2. Add user\n3. Delete user\n4. Change a password\n0. Back\n";
@@ -392,13 +400,13 @@ void usersMenu(Supermarket& s, const string& currentUser) {
 
 
 void mainMenu(Supermarket& s, const User& user) {
-    
+   
     User me = user;
     if (me.canRestock()) showStockAlert(s);          
     while (!inputEnded) {
         cout << "\n===== MAIN MENU (" << me.username << ", " << roleName(me.role) << ") =====\n";
         int option = 1;
-        int actions[10];                
+        int actions[10];               
         auto add = [&](int action, const char* text) { actions[option] = action; cout << option++ << ". " << text << "\n"; };
         add(1, me.canEditProducts() ? "Products (view, search, add, update, delete)" : "Products (view and search)");
         if (me.canBill()) add(2, "New bill");
@@ -429,7 +437,7 @@ int main() {
     cout << "=============================================\n"
          << "   SUPERMARKET BILLING AND INVENTORY SYSTEM\n"
          << "=============================================\n";
-    Supermarket* s = new Supermarket();    
+    Supermarket* s = new Supermarket();     
     s->loadAll();
     while (!inputEnded) {
         cout << "\n--- Login (type exit as username to quit) ---\n";
